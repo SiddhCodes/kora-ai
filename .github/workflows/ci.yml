@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Build, Typecheck, Test & Docker Verification
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongodb/mongodb-atlas-local:latest
+        ports:
+          - 27017:27017
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 5000
+      CLIENT_URL: http://localhost:5173
+      MONGODB_URI: mongodb://127.0.0.1:27017/kora_ci?directConnection=true
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_ACCESS_SECRET: ci-access-secret-must-be-at-least-32-chars-long
+      JWT_REFRESH_SECRET: ci-refresh-secret-must-be-at-least-32-chars-long
+      GEMINI_API_KEY: your-gemini-api-key
+      SUPABASE_URL: your-supabase-url
+      SUPABASE_SERVICE_ROLE_KEY: your-supabase-service-role-key
+      SUPABASE_STORAGE_BUCKET: kora-documents
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Wait for MongoDB readiness
+        run: |
+          for i in $(seq 1 30); do
+            if nc -z 127.0.0.1 27017; then
+              echo "MongoDB port is open"
+              sleep 3
+              exit 0
+            fi
+            echo "Waiting for MongoDB ($i/30)..."
+            sleep 2
+          done
+          echo "MongoDB did not become ready in time"
+          exit 1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Typecheck packages
+        run: pnpm typecheck
+
+      - name: Run test suites
+        run: pnpm test
+
+      - name: Verify API Docker build
+        run: docker build -f apps/api/Dockerfile .
+
+      - name: Verify Web Docker build
+        run: docker build -f apps/web/Dockerfile .
