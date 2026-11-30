@@ -17,7 +17,17 @@ import type {
 } from '@kora/shared';
 import { clearCredentials, setCredentials, type AuthState } from './authSlice';
 
-const API_BASE = `${import.meta.env.VITE_API_URL ?? ''}/api`;
+export function resolveApiBaseUrl(rawBaseUrl?: string): string {
+  const trimmed = rawBaseUrl?.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return '/api';
+  }
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+export const API_BASE = resolveApiBaseUrl(
+  import.meta.env.VITE_API_BASE_URL,
+);
 
 interface AuthResponse {
   user: UserDto;

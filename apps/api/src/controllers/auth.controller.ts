@@ -16,11 +16,12 @@ import {
 
 const BCRYPT_SALT_ROUNDS = 12;
 
-function getRefreshCookieOptions(): CookieOptions {
+export function getRefreshCookieOptions(): CookieOptions {
+  const isProduction = env.NODE_ENV === 'production';
   return {
     httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/api/auth',
     maxAge: REFRESH_COOKIE_MAX_AGE_MS,
   };

@@ -7,9 +7,7 @@ import {
   type SendMessageInput,
 } from '@kora/shared';
 import { useAppDispatch, useAppSelector } from '../store';
-import { apiSlice, performTokenRefresh } from '../store/apiSlice';
-
-const API_BASE = `${import.meta.env.VITE_API_URL ?? ''}/api`;
+import { API_BASE, apiSlice, performTokenRefresh } from '../store/apiSlice';
 
 export interface StreamDisplayMessage {
   id: string;
